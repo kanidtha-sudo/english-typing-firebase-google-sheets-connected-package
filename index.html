@@ -88,7 +88,8 @@ table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:860px}th{te
     <button class="btn" style="width:100%" onclick="studentLogin()">เข้าสู่ระบบ</button></div>
   <div id="pT" style="display:none"><label>รหัสผ่านครูผู้สอน</label><input id="iCode" type="password" autocomplete="off">
     <button class="btn" style="width:100%" onclick="teacherLogin()">เข้าสู่โหมดครูผู้สอน</button></div>
-  <div class="err" id="err"></div>\n  <div id="cloudStatus" style="margin-top:8px;text-align:center;font-size:.8rem;color:#64748b">กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล…</div>
+  <div class="err" id="err"></div>
+  <div id="cloudStatus" style="margin-top:8px;text-align:center;font-size:.8rem;color:#64748b">กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล…</div>
 </div></div>
 
 <div id="teacher" style="display:none"><div class="tw">
@@ -618,7 +619,7 @@ function report(c,w,acc,pass,points=null){
   }
 
   // Google Sheets: Apps Script ต้องมี doPost(e) และ Deploy เป็น Web app
-  if(!SHEET_URL || !/script\\.google\\.com\\/macros\\/s\\/.+\\/exec/.test(SHEET_URL)){
+  if(!SHEET_URL || !/script\.google\.com\/macros\/s\/.+\/exec/.test(SHEET_URL)){
     console.error('Google Sheets endpoint is missing or invalid.');
     return;
   }
