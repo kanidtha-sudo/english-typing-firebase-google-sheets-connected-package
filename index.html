@@ -68,6 +68,13 @@ select{font:inherit;padding:6px 10px;border-radius:8px;border:2px solid #c7d2fe;
 .top{max-width:900px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:10px 18px;box-shadow:0 4px 16px rgba(30,41,59,.08)}
 .out{border:0;background:#fee2e2;color:#b91c1c;font-weight:600;padding:8px 14px;border-radius:8px}.out.b{background:#e0e7ff;color:#3730a3}
 .tr{display:flex;gap:8px;align-items:center}
+.starc{background:#fef9c3;color:#a16207;border-radius:10px;padding:6px 12px;font-weight:800;white-space:nowrap}
+.stars{font-size:.95rem;letter-spacing:1px;margin:2px 0}.stars .no{filter:grayscale(1);opacity:.28}
+.lv button .sx{display:block;font-size:.8rem;line-height:1}
+.starwin{background:#fef9c3;border:2px solid #facc15;border-radius:14px;padding:10px;margin:10px 0;color:#854d0e;font-weight:700}
+.starwin .big{display:inline-block;font-size:2.6rem;animation:starpop .7s ease-out both}
+@keyframes starpop{0%{transform:scale(0) rotate(-200deg)}60%{transform:scale(1.5) rotate(15deg)}100%{transform:scale(1) rotate(0)}}
+.starhint{color:#64748b;font-size:.85rem;margin-top:6px}
 .out.snd{background:#dcfce7;color:#15803d}.out.snd.off{background:#f1f5f9;color:#64748b}
 .tw{max-width:1150px;margin:0 auto;padding:16px}.th{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .tt{background:#fff;border-radius:16px;padding:14px;overflow-x:auto;box-shadow:0 4px 16px rgba(30,41,59,.08)}
@@ -110,11 +117,11 @@ table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:860px}th{te
     </div>
     <p id="unlockStatus" class="sub" style="margin:10px 0 0">กำลังอ่านสถานะการปลดล็อก…</p>
   </section>
-  <div class="tt"><table><thead><tr><th>สถานะ</th><th>ชื่อ-นามสกุล</th><th>รหัส</th><th>บทเรียน/ด่านปัจจุบัน</th><th>ถูก</th><th>ผิด</th><th>% แม่นยำ</th><th>ผลล่าสุด</th><th>การผ่านด่าน (ผ่านแล้ว/6)</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="tt"><table><thead><tr><th>สถานะ</th><th>ชื่อ-นามสกุล</th><th>รหัส</th><th>บทเรียน/ด่านปัจจุบัน</th><th>ถูก</th><th>ผิด</th><th>% แม่นยำ</th><th>ผลล่าสุด</th><th>การผ่านด่าน (ผ่านแล้ว/6)</th><th>⭐ ดาว</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div></div>
 
 <div id="student" style="display:none">
-  <div class="top"><b id="who"></b><div class="tr"><button class="out snd" id="sfxb" onclick="toggleSfx()" aria-live="polite">🔊 เสียง: เปิด</button><button class="out" onclick="logout()">ออกจากระบบ</button></div></div>
+  <div class="top"><b id="who"></b><div class="tr"><span class="starc" id="starTotal" title="ดาวสะสม">⭐ 0</span><button class="out snd" id="sfxb" onclick="toggleSfx()" aria-live="polite">🔊 เสียง: เปิด</button><button class="out" onclick="logout()">ออกจากระบบ</button></div></div>
   <div class="wrap">
     <div id="menu"></div>
     <div id="lesson" style="display:none">
@@ -471,6 +478,7 @@ const SFX=(()=>{
     click:()=>tone(620,0,.04,'sine',.05),
     start:()=>{tone(523,0,.09,'triangle',.1);tone(784,.09,.14,'triangle',.1)},
     pass:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,i==3?.5:.16,'triangle',.12)),
+    star:()=>[1319,1568,2093,2637].forEach((f,i)=>tone(f,i*.08,.22,'sine',.09)),
     fail:()=>[392,330,262].forEach((f,i)=>tone(f,i*.16,.28,'triangle',.1))};
   return{
     play(n){if(on&&fx[n])try{fx[n]()}catch(e){}},
@@ -538,6 +546,26 @@ try{
   if(el)el.textContent='เริ่มต้น Firebase ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า';
 }
 const pk=l=>l.id.replace('.','_'),prog=l=>P[l.id]||0;
+/* ---------- ระบบดาว: พิมพ์ถูก 100% ในด่านใด ได้ 1 ดาวต่อด่าน (บทเรียน x ด่าน) ---------- */
+let STARS={};
+const skey=(l,k)=>pk(l)+'_'+k,hasStar=(l,k)=>!!STARS[skey(l,k)];
+const lessonStars=l=>[1,2,3,4,5,6].filter(k=>hasStar(l,k)).length;
+const totalStars=()=>Object.keys(STARS).length,maxStars=()=>LS.length*6;
+function starRow(l){return [1,2,3,4,5,6].map(k=>`<span class="${hasStar(l,k)?'':'no'}">⭐</span>`).join('')}
+function updStarTotal(){const e=$('#starTotal');if(e)e.textContent='⭐ '+totalStars()+' / '+maxStars()}
+function saveStars(){
+  try{localStorage.setItem('en_stars_'+user.studentId,JSON.stringify(STARS))}catch(e){}
+  if(ref)ref.update({stars:STARS,starTotal:totalStars()}).catch(()=>{});updStarTotal()}
+/* คืนค่า 'new' = ได้ดาวใหม่, 'have' = เคยได้แล้ว, '' = ยังไม่ถึง 100% */
+function awardStar(earned,lv){
+  if(!earned)return '';
+  const key=skey(S.lesson,lv);
+  if(STARS[key])return 'have';
+  STARS[key]=1;saveStars();lvBar();return 'new'}
+function starBox(st,n){
+  if(st=='new')return `<div class="starwin"><span class="big">⭐</span><br>ยอดเยี่ยม! พิมพ์ถูก 100% ได้รับ 1 ดาว<br><small>ดาวสะสมของคุณ ${totalStars()} / ${maxStars()} ดวง</small></div>`;
+  if(st=='have')return `<div class="starwin" style="background:#f8fafc;border-color:#e2e8f0;color:#475569">⭐ พิมพ์ถูก 100% อีกครั้ง (ด่านนี้ได้ดาวไปแล้ว)</div>`;
+  return `<div class="starhint">💡 พิมพ์ให้ถูก 100% (ไม่ผิดเลย) เพื่อรับ ⭐ 1 ดวงจากด่านนี้</div>`}
 const safeId=s=>s.replace(/[.#$\[\]\/\s]/g,'_');
 
 /* ---------- Login ---------- */
@@ -554,19 +582,22 @@ function logout(){
   if(ref){ref.onDisconnect().cancel();ref.update({status:'offline'}).catch(()=>{})}
   if(tref){tref.off();tref=null}
   if(unlockRef){unlockRef.off();unlockRef=null}
-  localStorage.removeItem(SAVE);user=null;ref=null;$('#ov').style.display='none';
+  localStorage.removeItem(SAVE);user=null;ref=null;STARS={};$('#ov').style.display='none';
   $('#student').style.display=$('#teacher').style.display='none';$('#login').style.display='flex'}
 function enterStudent(){
   $('#login').style.display='none';$('#student').style.display='block';sfxBtn();
   if(fbReady){unlockRef=fbDb.ref(DB+'/_settings/unlock');unlockRef.on('value',s=>{UNLOCK=normalizeUnlock(s.val()||{});if(S.lesson)lvBar()})}
   $('#who').textContent=`${user.firstName} ${user.lastName} (รหัส ${user.studentId})`;
   try{P=JSON.parse(localStorage.getItem('en_prog_'+user.studentId)||'{}')}catch(e){P={}}
+  try{STARS=JSON.parse(localStorage.getItem('en_stars_'+user.studentId)||'{}')}catch(e){STARS={}}
+  updStarTotal();
   if(!fbReady){menu();return}
   ref=fbDb.ref(DB+'/'+safeId(user.studentId));
   ref.update({...user,status:'online',lastActive:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
   ref.onDisconnect().update({status:'offline'});
   clearInterval(hb);hb=setInterval(()=>ref.update({status:'online',lastActive:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}),10000);
-  ref.child('progress').once('value').then(s=>{const v=s.val()||{};LS.forEach(l=>P[l.id]=Math.max(prog(l),v[pk(l)]||0));menu()}).catch(menu);
+  Promise.all([ref.child('progress').once('value'),ref.child('stars').once('value')]).then(([s,t])=>{const v=s.val()||{};LS.forEach(l=>P[l.id]=Math.max(prog(l),v[pk(l)]||0));
+    const sv=t.val()||{};Object.keys(sv).forEach(k=>{if(sv[k])STARS[k]=1});saveStars();menu()}).catch(menu);
 }
 function saveProg(){
   localStorage.setItem('en_prog_'+user.studentId,JSON.stringify(P));
@@ -574,13 +605,14 @@ function saveProg(){
 
 /* ---------- Menu & lesson selection ---------- */
 function menu(){
-  stop();$('#ov').style.display='none';$('#lesson').style.display='none';$('#menu').style.display='block';
+  updStarTotal();stop();$('#ov').style.display='none';$('#lesson').style.display='none';$('#menu').style.display='block';
   if(ref)ref.update({lesson:null,level:null}).catch(()=>{});
   $('#menu').innerHTML=`<h1>ระบบฝึกพิมพ์ดีดสัมผัสภาษาอังกฤษ</h1>
   <div class="tabs"><div class="tab ${S.mode=='lower'?'on':''}" onclick="setMode('lower')">ฝึกพิมพ์ตัวอักษรเล็ก (บทที่ 1–3)</div><div class="tab ${S.mode=='upper'?'on':''}" onclick="setMode('upper')">ฝึกพิมพ์ตัวอักษรใหญ่ (บทที่ 4)</div></div>
   <div class="lessons">${LS.filter(l=>l.mode==S.mode).map(l=>`<div class="lc2"><b>${l.name}</b>
     <div class="set">${l.mode=='upper'?'A–Z และ ? ! " :':(l.add.split('').join(' '))}</div>
     <div class="bar"><i style="width:${prog(l)/6*100}%"></i></div><small>ผ่านแล้ว ${prog(l)}/6 ด่าน</small>
+    <div class="stars" title="ดาวบทนี้ ${lessonStars(l)}/6">${starRow(l)} <small>${lessonStars(l)}/6</small></div>
     <button onclick="openLesson('${l.id}')">${prog(l)?'เรียนต่อ':'เข้าเรียน'}</button></div>`).join('')}</div>`}
 function setMode(m){S.mode=m;menu()}
 function openLesson(id){
@@ -588,7 +620,7 @@ function openLesson(id){
   $('#lt').textContent=S.lesson.name;startLevel(Math.min(prog(S.lesson)+1,6))}
 function lvBar(){
   const p=prog(S.lesson),isUnlocked=k=>(UNLOCK.lessons?.[S.lesson.id]||[]).map(Number).includes(k);
-  $('#lv').innerHTML=LV.map((n,i)=>{const k=i+1,open=k<=p+1||isUnlocked(k);return `<button ${!open?'disabled':''} class="${k==S.level?'cur ':''}${k<=p?'ok':''}${isUnlocked(k)?' unlocked':''}" onclick="startLevel(${k})">ด่าน ${k}${k<=p?' ✓':isUnlocked(k)?' 🔓':''}</button>`}).join('')}
+  $('#lv').innerHTML=LV.map((n,i)=>{const k=i+1,open=k<=p+1||isUnlocked(k);return `<button ${!open?'disabled':''} class="${k==S.level?'cur ':''}${k<=p?'ok':''}${isUnlocked(k)?' unlocked':''}" onclick="startLevel(${k})">ด่าน ${k}${k<=p?' ✓':isUnlocked(k)?' 🔓':''}<span class="sx">${hasStar(S.lesson,k)?'⭐':'☆'}</span></button>`}).join('')}
 function startLevel(n){stop();$('#ov').style.display='none';S.level=n;lvBar();live(0,0,100);n==6?rainSetup():typing(n)}
 
 /* ---------- Reporting ---------- */
@@ -637,6 +669,7 @@ function level6Result(d){
   const n=6,acc=Number(d.acc)||0,points=level6Points(acc);
   report(d.ok,d.bad,acc,false,points);setTimeout(()=>SFX.play('pass'),200);
   if(prog(S.lesson)<n){P[S.lesson.id]=n;saveProg();lvBar()}
+  const st=awardStar(Number(d.bad)===0&&Number(d.ok)>0,6);if(st=='new')setTimeout(()=>SFX.play('star'),900);
   const bands=[
     ['10','98–100%'],['9','95–97.9%'],['8','90–94.9%'],['7','85–89.9%'],
     ['6','80–84.9%'],['5','70–79.9%'],['4','60–69.9%'],['3','50–59.9%'],
@@ -658,6 +691,7 @@ function level6Result(d){
       <div style="font-size:2.6rem;line-height:1.25;font-weight:800;color:#15803d">${points} <span style="font-size:1.25rem">/ 10 คะแนน</span></div>
       <div style="color:#166534">คิดคะแนนจากร้อยละความแม่นยำในการพิมพ์</div>
     </div>
+    ${starBox(st,6)}
     <h3 style="color:#166534;margin:14px 0 6px">ตารางเปรียบเทียบเกณฑ์คะแนน</h3>
     <div style="overflow-x:auto"><table style="min-width:0;width:100%;font-size:.88rem;background:#fff;border-collapse:collapse">
       <thead><tr><th style="padding:7px;border-bottom:2px solid #bbf7d0">คะแนน</th><th style="padding:7px;border-bottom:2px solid #bbf7d0">ความแม่นยำ</th><th style="padding:7px;border-bottom:2px solid #bbf7d0">ผลของผู้เล่น</th></tr></thead>
@@ -675,8 +709,9 @@ function result(c,w,acc,pass,extra){
   if(n===6){level6Result({ok:c,bad:w,acc,score:0,cpm:0,miss:0});return}
   report(c,w,acc,pass);setTimeout(()=>SFX.play(pass?'pass':'fail'),pass?250:0);
   if(pass&&prog(S.lesson)<n){P[S.lesson.id]=n;saveProg();lvBar()}
+  const st=awardStar(pass&&c>0&&w===0,n);if(st=='new')setTimeout(()=>SFX.play('star'),900);
   $('#ov').innerHTML=`<div class="mc ${pass?'pass':'fail'}"><h2>${pass?'ผ่านด่านที่ '+n+' 🎉':'ยังไม่ผ่านด่านที่ '+n}</h2>
-  <p>${extra||''}พิมพ์ถูก <b>${c}</b> · ผิด <b>${w}</b><br>ความแม่นยำ <b>${acc.toFixed(1)}%</b><br><small>เกณฑ์: ${PASS[n-1]}</small></p>
+  <p>${extra||''}พิมพ์ถูก <b>${c}</b> · ผิด <b>${w}</b><br>ความแม่นยำ <b>${acc.toFixed(1)}%</b><br><small>เกณฑ์: ${PASS[n-1]}</small></p>${starBox(st,n)}
   <button class="btn" id="mb">${pass?(n<6?'ไปด่านถัดไป':'กลับเมนูบทเรียน'):'ฝึกใหม่'}</button>${pass&&n<6?'<button class="btn alt" id="mb2">ฝึกด่านนี้ซ้ำ</button>':''}</div>`;
   $('#ov').style.display='flex';
   $('#mb').onclick=()=>pass?(n<6?startLevel(n+1):menu()):startLevel(n);
@@ -958,7 +993,7 @@ function enterTeacher(){
   $('#login').style.display='none';$('#teacher').style.display='block';
   $('#unlockLesson').innerHTML=LS.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
   renderUnlockLevels();
-  if(!fbReady){$('#tb').innerHTML='<tr><td colspan="9">ยังไม่ได้ตั้งค่า Firebase</td></tr>';$('#unlockStatus').textContent='ต้องตั้งค่า Firebase ก่อน จึงจะปลดล็อกบทเรียนให้นักเรียนทุกเครื่องได้';return}
+  if(!fbReady){$('#tb').innerHTML='<tr><td colspan="10">ยังไม่ได้ตั้งค่า Firebase</td></tr>';$('#unlockStatus').textContent='ต้องตั้งค่า Firebase ก่อน จึงจะปลดล็อกบทเรียนให้นักเรียนทุกเครื่องได้';return}
   unlockRef=fbDb.ref(DB+'/_settings/unlock');unlockRef.on('value',s=>showUnlock(s.val()||{}));
   tref=fbDb.ref(DB);tref.on('value',s=>render(s.val()||{}))}
 // Firebase Realtime Database ห้ามใช้ . # $ / [ ] ในชื่อ key
@@ -1066,13 +1101,14 @@ function syncNow(){if(fbReady)fbDb.ref(DB).once('value').then(s=>render(s.val()|
 function render(all){
   const rows=Object.entries(all).filter(([k])=>k!=='_settings').map(([,v])=>v),tot=LS.length*6;
   $('#tsum').textContent=`ออนไลน์ ${rows.filter(r=>r.status=='online').length} คน · นักเรียนทั้งหมด ${rows.length} คน`;
-  if(!rows.length){$('#tb').innerHTML='<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px">ยังไม่มีนักเรียนเข้าสู่ระบบ</td></tr>';return}
+  if(!rows.length){$('#tb').innerHTML='<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:24px">ยังไม่มีนักเรียนเข้าสู่ระบบ</td></tr>';return}
   rows.sort((a,b)=>(a.status=='online')!=(b.status=='online')?(a.status=='online'?-1:1):(a.firstName||'').localeCompare(b.firstName||'','th'));
-  $('#tb').innerHTML=rows.map(r=>{const on=r.status=='online',lv=r.live,pg=r.progress||{},ls=r.last,sum=LS.reduce((s,l)=>s+(pg[pk(l)]||0),0);
+  $('#tb').innerHTML=rows.map(r=>{const on=r.status=='online',lv=r.live,pg=r.progress||{},ls=r.last,sum=LS.reduce((s,l)=>s+(pg[pk(l)]||0),0),st=r.stars||{},stN=Object.keys(st).length;
     return `<tr><td><span class="pill ${on?'on1':'off1'}">${on?'● ออนไลน์':'○ ออฟไลน์'}</span></td><td>${esc((r.firstName||'')+' '+(r.lastName||''))}</td><td>${esc(r.studentId||'')}</td>
     <td>${r.lesson?`บท ${esc(r.lesson)} · ด่าน ${r.level}`:'อยู่ที่เมนู'}</td><td>${lv&&r.lesson?lv.correct:'—'}</td><td>${lv&&r.lesson?lv.wrong:'—'}</td><td>${lv&&r.lesson?lv.acc+'%':'—'}</td>
     <td>${ls?`บท ${esc(ls.lesson)} ด่าน ${ls.level} ${ls.level===6&&ls.score!==null&&ls.score!==undefined?`คะแนน ${ls.score}/10`:`${ls.pass?'✅ ผ่าน':'❌ ไม่ผ่าน'}`} (${ls.acc}%)`:'—'}</td>
-    <td class="bd"><b>${sum}/${tot}</b><br>${LS.map(l=>{const v=pg[pk(l)]||0;return `<span class="${v>=6?'d':v?'p':''}">${l.id}: ${v}/6</span>`}).join('')}</td></tr>`}).join('')}
+    <td class="bd"><b>${sum}/${tot}</b><br>${LS.map(l=>{const v=pg[pk(l)]||0;return `<span class="${v>=6?'d':v?'p':''}">${l.id}: ${v}/6</span>`}).join('')}</td>
+    <td><b style="color:#a16207">⭐ ${stN}/${tot}</b></td></tr>`}).join('')}
 function clearAll(){if(fbReady&&confirm('ล้างข้อมูลนักเรียนทั้งหมดในระบบเรียลไทม์? (ข้อมูลใน Google Sheet จะไม่ถูกลบ)'))fbDb.ref(DB).remove()}
 
 (function(){let s=null;try{s=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
